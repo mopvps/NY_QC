@@ -229,9 +229,6 @@ function stripTagsAndDecode(html) {
 }
 
 function extractHtmlFields(text) {
-  const titleM = text.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  const title = titleM ? stripTagsAndDecode(titleM[1]) : '';
-
   const dtMap = {};
   const dtRe = /<dt\b[^>]*>([\s\S]*?)<\/dt>\s*<dd\b[^>]*>([\s\S]*?)<\/dd>/gi;
   let m;
@@ -250,7 +247,7 @@ function extractHtmlFields(text) {
     }
   }
 
-  return { title, dtMap, activeTab };
+  return { dtMap, activeTab };
 }
 
 function getDdValueByLabel(doc, label) {
@@ -495,7 +492,6 @@ function parseHtmlFieldsWithFallback(text) {
   const fields = extractHtmlFields(text);
   if (!fields.dtMap['case number'] || fields.activeTab === null) {
     const doc = parseDoc(text);
-    if (!fields.title) fields.title = (doc.querySelector('title')?.textContent || '').trim();
     if (!fields.dtMap['case number']) {
       const cn = getDdValueByLabel(doc, 'Case Number');
       if (cn !== null) fields.dtMap['case number'] = cn;
@@ -528,14 +524,6 @@ async function processCase(caseNumber, matched, expectedCourt = '') {
     const tabS = sFields.activeTab, tabC = cFields.activeTab;
 
     const errors = [];
-    const titleS = sFields.title;
-    const titleC = cFields.title;
-    if (!titleS.includes('WebCriminal: Case Details - UCS eCourts')) {
-      errors.push(`Unexpected page title in S file${titleS ? ` (${titleS})` : ''}`);
-    }
-    if (!titleC.includes('WebCriminal: Case Details - UCS eCourts')) {
-      errors.push(`Unexpected page title in C file${titleC ? ` (${titleC})` : ''}`);
-    }
     if (caseInS !== caseNumber) errors.push(`Case number mismatch in S file${caseInS ? ` (found ${caseInS})` : ''}`);
     if (caseInC !== caseNumber) errors.push(`Case number mismatch in C file${caseInC ? ` (found ${caseInC})` : ''}`);
     if (expectedCourt) {
@@ -569,10 +557,6 @@ async function processCase(caseNumber, matched, expectedCourt = '') {
       errors.push('Court(s) missing in NF file (court filter not selected)');
     } else if (expectedCourt && courtInNF.trim().toLowerCase() !== expectedCourt.trim().toLowerCase()) {
       errors.push(`Court mismatch in NF file (found ${courtInNF})`);
-    }
-    const titleText = nfFields.title;
-    if (!titleText.includes('WebCriminal: Case Number Search Results - UCS eCourts')) {
-      errors.push(`Unexpected page title in NF file${titleText ? ` (${titleText})` : ''}`);
     }
     if (!isGenuineNotFoundFast(nfText, nfFields.dtMap)) errors.push('NF file does not confirm zero results');
     return { status: 'Not Found', toolStatus: errors.length ? 'Error' : 'Clean', remarks: errors.join('; ') };
