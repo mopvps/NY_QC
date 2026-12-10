@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NY Unified Court QC Tool</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ef4444'/%3E%3Cstop offset='100%25' stop-color='%23991b1b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='28'%3EQC%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-badge">QC</div>
+          <div>
+            <h1>NY Unified Court</h1>
+            <p>UCS eCourts Validator</p>
+          </div>
+        </div>
+
+        <nav class="stepper" id="stepper">
+          <div class="step active" data-step="1">
+            <span class="step-num">1</span>
+            <span class="step-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+            </span>
+            <div class="step-text">
+              <span class="step-label">Upload Files</span>
+              <span class="step-desc">Excel &amp; HTML folder</span>
+            </div>
+          </div>
+          <div class="step" data-step="2">
+            <span class="step-num">2</span>
+            <span class="step-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            </span>
+            <div class="step-text">
+              <span class="step-label">Run QC</span>
+              <span class="step-desc">Validate records</span>
+            </div>
+          </div>
+          <div class="step" data-step="3">
+            <span class="step-num">3</span>
+            <span class="step-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+            </span>
+            <div class="step-text">
+              <span class="step-label">Results</span>
+              <span class="step-desc">Review &amp; export</span>
+            </div>
+          </div>
+        </nav>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="rules-box">
+          <h3>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            Active QC Rules
+          </h3>
+          <ul>
+            <li>Excel Status (Found / Not Found)</li>
+            <li>_S &amp; _C / _NF File Exists</li>
+            <li>Case Number Match in HTML</li>
+            <li>Court Match in HTML</li>
+            <li>Summary / Charges Tab Check</li>
+            <li>Extra / Unmatched Files</li>
+          </ul>
+        </div>
+
+        <div class="sidebar-shortcuts">
+          <span class="kbd-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> run &nbsp; <kbd>/</kbd> search</span>
+          <button id="resetBtn" class="btn-sidebar-reset" type="button">Reset</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <!-- STEP 1: Upload -->
+      <section id="step1Panel" class="step-panel">
+        <div class="panel-header-row">
+          <div class="panel-title-wrap">
+            <div class="header-icon-badge">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            </div>
+            <div>
+              <h2>Upload Source Files</h2>
+              <p>Select the Excel tracker sheet and the folder containing saved HTML files</p>
+            </div>
+          </div>
+          <div class="avatar-wrap">
+            <div class="avatar-circle">K</div>
+            <div class="avatar-tooltip">
+              <strong>Kabil,</strong>
+              <span>QC &amp; AI Analyst</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="upload-grid">
+          <div id="excelDrop" class="upload-card" tabindex="0">
+            <div class="icon-tile icon-tile-excel">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z" fill="#16a34a" opacity="0.15" stroke="#16a34a" stroke-width="1.8" stroke-linejoin="round"/>
+                <polyline points="14 2 14 8 20 8" stroke="#16a34a" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M9.5 12.5l5 5M14.5 12.5l-5 5" stroke="#16a34a" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <span class="upload-title">Excel File (.xlsx / .xls)</span>
+            <span class="upload-sub">Click to browse or drag and drop</span>
+            <label class="pill-browse-btn" for="excelInput">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+              Choose File
+            </label>
+            <input type="file" id="excelInput" accept=".xlsx,.xls" hidden />
+            <span class="upload-hint">Supported: .xlsx, .xls</span>
+            <span id="excelInfo" class="file-info hidden">Drop .xlsx here or click to browse</span>
+          </div>
+
+          <div id="folderDrop" class="upload-card" tabindex="0">
+            <div class="icon-tile icon-tile-folder">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="#dc2626" opacity="0.16" stroke="#dc2626" stroke-width="1.8" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <span class="upload-title">HTML Output Folder</span>
+            <span class="upload-sub">Click to browse or drop folder</span>
+            <label class="pill-browse-btn" for="folderInput">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+              Select Folder
+            </label>
+            <input type="file" id="folderInput" webkitdirectory directory multiple hidden />
+            <span class="upload-hint">Contains _S, _C, _NF HTML files</span>
+            <span id="folderInfo" class="file-info hidden">Drop a folder here or click to browse</span>
+          </div>
+        </div>
+
+        <!-- Pre-run summary cards -->
+        <div class="pre-stats" id="preStats" hidden>
+          <div class="kpi-card pre-card">
+            <div class="kpi-top">
+              <span class="kpi-dot kpi-blue">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path></svg>
+              </span>
+              <span class="kpi-label">Excel Found</span>
+            </div>
+            <div class="kpi-bottom">
+              <span class="kpi-value" id="preFound">0</span>
+            </div>
+            <svg class="kpi-wave" viewBox="0 0 160 50" preserveAspectRatio="none"><path d="M0,45 C45,15 100,50 160,10 L160,50 L0,50 Z" fill="#dbeafe" opacity="0.65"/></svg>
+          </div>
+          <div class="kpi-card pre-card">
+            <div class="kpi-top">
+              <span class="kpi-dot kpi-purple">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M4 7h16M4 12h16M4 17h10"></path></svg>
+              </span>
+              <span class="kpi-label">_S Files</span>
+            </div>
+            <div class="kpi-bottom">
+              <span class="kpi-value" id="preS">0</span>
+            </div>
+            <svg class="kpi-wave" viewBox="0 0 160 50" preserveAspectRatio="none"><path d="M0,45 C45,15 100,50 160,10 L160,50 L0,50 Z" fill="#ede9fe" opacity="0.75"/></svg>
+          </div>
+          <div class="kpi-card pre-card">
+            <div class="kpi-top">
+              <span class="kpi-dot kpi-teal">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path></svg>
+              </span>
+              <span class="kpi-label">_C Files</span>
+            </div>
+            <div class="kpi-bottom">
+              <span class="kpi-value" id="preC">0</span>
+            </div>
+            <svg class="kpi-wave" viewBox="0 0 160 50" preserveAspectRatio="none"><path d="M0,45 C45,15 100,50 160,10 L160,50 L0,50 Z" fill="#ccfbf1" opacity="0.75"/></svg>
+          </div>
+          <div class="kpi-card pre-card">
+            <div class="kpi-top">
+              <span class="kpi-dot kpi-amber">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+              </span>
+              <span class="kpi-label">_NF Files</span>
+            </div>
+            <div class="kpi-bottom">
+              <span class="kpi-value" id="preNF">0</span>
+            </div>
+            <svg class="kpi-wave" viewBox="0 0 160 50" preserveAspectRatio="none"><path d="M0,45 C45,15 100,50 160,10 L160,50 L0,50 Z" fill="#fef3c7" opacity="0.75"/></svg>
+          </div>
+        </div>
+
+        <div class="step-actions">
+          <button id="nextBtn" class="btn-primary" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            Run QC &rarr;
+          </button>
+        </div>
+      </section>
+
+      <!-- STEP 2: Validation -->
+      <section id="step2Panel" class="step-panel" hidden>
+        <div class="panel-header-row">
+          <div class="panel-title-wrap">
+            <div class="header-icon-bars">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="13" width="4" height="8" rx="1.5" fill="#ef4444"/>
+                <rect x="10" y="8" width="4" height="13" rx="1.5" fill="#dc2626"/>
+                <rect x="17" y="3" width="4" height="18" rx="1.5" fill="#991b1b"/>
+              </svg>
+            </div>
+            <div>
+              <h2>Running QC Validation</h2>
+              <p>Validating Excel &amp; HTML case files locally in your browser</p>
+            </div>
+          </div>
+          <div class="action-group">
+            <button id="backBtn" class="btn-secondary">&larr; Back</button>
+            <button id="runBtn" class="btn-primary">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+              Run QC Check
+            </button>
+            <div class="avatar-wrap">
+              <div class="avatar-circle">K</div>
+              <div class="avatar-tooltip">
+                <strong>Kabil,</strong>
+                <span>QC &amp; AI Analyst</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="progress-card">
+          <div class="ring-wrapper">
+            <svg class="progress-ring" width="156" height="156" viewBox="0 0 156 156">
+              <defs>
+                <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ef4444" />
+                  <stop offset="100%" stop-color="#991b1b" />
+                </linearGradient>
+              </defs>
+              <circle class="ring-bg" cx="78" cy="78" r="66" />
+              <circle id="ringFill" class="ring-fill" cx="78" cy="78" r="66" />
+            </svg>
+            <div class="ring-center">
+              <span id="ringPercent" class="ring-percent">0%</span>
+              <span id="progressText" class="ring-sub">0 / 0</span>
+            </div>
+          </div>
+
+          <div id="currentFilePill" class="current-file-pill">
+            <span class="spin-dot"></span>
+            <span id="status" class="status-text">Preparing...</span>
+          </div>
+
+          <div class="progress" id="progress" hidden><div class="bar" id="progressBar"></div></div>
+
+          <!-- Live stats & log -->
+          <div class="live-log-wrap" id="liveLogPanel" hidden>
+            <div class="live-counters">
+              <div class="live-card live-total">
+                <div class="live-icon live-icon-indigo">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path></svg>
+                </div>
+                <div class="live-info">
+                  <span class="live-label">TOTAL</span>
+                  <span id="liveTotal" class="live-value">0</span>
+                </div>
+                <svg class="mini-wave" viewBox="0 0 200 60" preserveAspectRatio="none"><path d="M0,50 C60,20 120,60 200,15 L200,60 L0,60 Z" fill="#ddd6fe" opacity="0.55"/></svg>
+              </div>
+
+              <div class="live-card live-checked">
+                <div class="live-icon live-icon-blue">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </div>
+                <div class="live-info">
+                  <span class="live-label">CHECKED</span>
+                  <span id="liveChecked" class="live-value">0</span>
+                </div>
+                <svg class="mini-wave" viewBox="0 0 200 60" preserveAspectRatio="none"><path d="M0,50 C60,20 120,60 200,15 L200,60 L0,60 Z" fill="#bfdbfe" opacity="0.5"/></svg>
+              </div>
+
+              <div class="live-card live-pending">
+                <div class="live-icon live-icon-amber">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                </div>
+                <div class="live-info">
+                  <span class="live-label">PENDING</span>
+                  <span id="livePending" class="live-value">0</span>
+                </div>
+                <svg class="mini-wave" viewBox="0 0 200 60" preserveAspectRatio="none"><path d="M0,50 C60,20 120,60 200,15 L200,60 L0,60 Z" fill="#fde68a" opacity="0.5"/></svg>
+              </div>
+
+              <div class="live-card live-pass">
+                <div class="live-icon live-icon-green">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </div>
+                <div class="live-info">
+                  <span class="live-label">CLEAN</span>
+                  <span id="liveClean" class="live-value">0</span>
+                </div>
+                <svg class="mini-wave" viewBox="0 0 200 60" preserveAspectRatio="none"><path d="M0,50 C60,20 120,60 200,15 L200,60 L0,60 Z" fill="#bbf7d0" opacity="0.55"/></svg>
+              </div>
+
+              <div class="live-card live-fail">
+                <div class="live-icon live-icon-red">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                </div>
+                <div class="live-info">
+                  <span class="live-label">ERROR</span>
+                  <span id="liveError" class="live-value">0</span>
+                </div>
+                <svg class="mini-wave" viewBox="0 0 200 60" preserveAspectRatio="none"><path d="M0,50 C60,20 120,60 200,15 L200,60 L0,60 Z" fill="#fecaca" opacity="0.55"/></svg>
+              </div>
+            </div>
+
+            <div class="live-log-box">
+              <div class="live-log-head">Live Check Log</div>
+              <div class="live-log" id="liveLog"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 3: Summary -->
+      <section id="step3Panel" class="step-panel" hidden>
+        <div class="panel-header-row">
+          <div class="panel-title-wrap">
+            <div class="header-icon-bars">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="13" width="4" height="8" rx="1.5" fill="#ef4444"/>
+                <rect x="10" y="8" width="4" height="13" rx="1.5" fill="#dc2626"/>
+                <rect x="17" y="3" width="4" height="18" rx="1.5" fill="#991b1b"/>
+              </svg>
+            </div>
+            <div>
+              <h2>QC Results</h2>
+              <p id="summarySubtitle">Validation summary and row-level breakdown</p>
+            </div>
+          </div>
+
+          <div class="action-group">
+            <button id="backToStep1Btn" class="btn-secondary">&larr; Upload New Files</button>
+            <button id="errorsCsvBtn" class="btn-secondary" disabled>Export Errors (CSV)</button>
+            <button id="copyErrorsBtn" class="btn-secondary" disabled>Copy Errors</button>
+            <button id="downloadBtn" class="btn-primary" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              Download Result Excel
+            </button>
+            <div class="avatar-wrap">
+              <div class="avatar-circle">K</div>
+              <div class="avatar-tooltip">
+                <strong>Kabil,</strong>
+                <span>QC &amp; AI Analyst</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- View tabs -->
+        <div class="view-tabs" id="viewTabs" hidden>
+          <button data-view="results" class="active">QC Results</button>
+          <button data-view="cases">Case Numbers</button>
+        </div>
+
+        <div id="resultsView">
+          <!-- Summary KPI cards -->
+          <section class="stats kpi-grid" id="stats" hidden>
+            <button class="kpi-card stat" data-filter="all">
+              <div class="kpi-top">
+                <span class="kpi-dot kpi-blue">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path></svg>
+                </span>
+                <span class="kpi-label">Total Cases</span>
+              </div>
+              <div class="kpi-bottom">
+                <span id="sTotal" class="kpi-value">0</span>
+                <div id="pieChart" class="mini-pie" title="Clean / Error Ratio"></div>
+              </div>
+              <svg class="kpi-wave" viewBox="0 0 160 50" preserveAspectRatio="none"><path d="M0,45 C45,15 100,50 160,10 L160,50 L0,50 Z" fill="#dbeafe" opacity="0.65"/></svg>
+            </button>
+
+            <button class="kpi-card stat" data-filter="found">
+              <div class="kpi-top">
+                <span class="kpi-dot kpi-purple">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                </span>
+                <span class="kpi-label">Found</span>
+              </div>
+              <div class="kpi-bottom">
+                <span id="sFound" class="kpi-value">0</span>
+              </div>
+              <svg class="kpi-wave" viewBox="0 0 160 50" preserveAspectRatio="none"><path d="M0,45 C45,15 100,50 160,10 L160,50 L0,50 Z" fill="#ede9fe" opacity="0.75"/></svg>
+            </button>
+
+            <button class="kpi-card stat" data-filter="notfound">
+              <div class="kpi-top">
+                <span class="kpi-dot kpi-gray">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>
+                </span>
+                <span class="kpi-label">Not Found</span>
+              </div>
+              <div class="kpi-bottom">
+                <span id="sNotFound" class="kpi-value">0</span>
+              </div>
+              <svg class="kpi-wave" viewBox="0 0 160 50" preserveAspectRatio="none"><path d="M0,45 C45,15 100,50 160,10 L160,50 L0,50 Z" fill="#e2e8f0" opacity="0.65"/></svg>
+            </button>
+
+            <button class="kpi-card stat good" data-filter="clean">
+              <div class="kpi-top">
+                <span class="kpi-dot kpi-green">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </span>
+                <span class="kpi-label">Clean</span>
+              </div>
+              <div class="kpi-bottom">
+                <span id="sClean" class="kpi-value">0</span>
+              </div>
+              <svg class="kpi-wave" viewBox="0 0 160 50" preserveAspectRatio="none"><path d="M0,45 C45,15 100,50 160,10 L160,50 L0,50 Z" fill="#dcfce7" opacity="0.75"/></svg>
+            </button>
+
+            <button class="kpi-card stat bad" data-filter="error">
+              <div class="kpi-top">
+                <span class="kpi-dot kpi-red">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </span>
+                <span class="kpi-label">Errors</span>
+              </div>
+              <div class="kpi-bottom">
+                <span id="sError" class="kpi-value">0</span>
+              </div>
+              <svg class="kpi-wave" viewBox="0 0 160 50" preserveAspectRatio="none"><path d="M0,45 C45,15 100,50 160,10 L160,50 L0,50 Z" fill="#fee2e2" opacity="0.75"/></svg>
+            </button>
+
+            <div class="kpi-card stat rate">
+              <div class="kpi-top">
+                <span class="kpi-dot kpi-teal">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+                </span>
+                <span class="kpi-label">Pass Rate</span>
+              </div>
+              <div class="kpi-bottom" style="flex-direction: column; align-items: stretch; gap: 6px;">
+                <span id="sRate" class="kpi-value">0%</span>
+                <div class="rate-bar"><div id="sRateBar"></div></div>
+              </div>
+              <svg class="kpi-wave" viewBox="0 0 160 50" preserveAspectRatio="none"><path d="M0,45 C45,15 100,50 160,10 L160,50 L0,50 Z" fill="#ccfbf1" opacity="0.75"/></svg>
+            </div>
+          </section>
+
+          <!-- Results Table -->
+          <section class="results-section" id="resultPanel" hidden>
+            <div class="table-controls">
+              <div class="filter-buttons" id="chips">
+                <button class="filter-btn active" data-filter="all">All</button>
+                <button class="filter-btn" data-filter="clean">Clean</button>
+                <button class="filter-btn" data-filter="error">Error</button>
+                <button class="filter-btn" data-filter="found">Found</button>
+                <button class="filter-btn" data-filter="notfound">Not Found</button>
+              </div>
+              <div class="search-wrap">
+                <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="search" id="searchBox" class="search-input" placeholder="Search case, file, court, remarks…" />
+              </div>
+            </div>
+
+            <div class="table-wrapper">
+              <table id="resultTable">
+                <thead>
+                  <tr>
+                    <th data-sort="num">#</th>
+                    <th data-sort="fileName">Offline Filename</th>
+                    <th data-sort="court">Court</th>
+                    <th data-sort="caseNumber">Case Number</th>
+                    <th data-sort="excelStatus">Excel Status</th>
+                    <th data-sort="status">Detected</th>
+                    <th data-sort="toolStatus">Tool Status</th>
+                    <th data-sort="remarks">Remarks</th>
+                    <th>Files</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+              <div class="empty" id="emptyMsg" hidden>No rows match the current filter.</div>
+            </div>
+
+            <div class="table-footer">
+              <span id="tableFoot" class="pagination-info">Showing 0 rows</span>
+            </div>
+          </section>
+
+          <!-- Extra files -->
+          <section class="results-section extra-section" id="extraPanel" hidden>
+            <div class="panel-head">
+              <h2>Extra / Unmatched Files <span class="count" id="extraCount"></span></h2>
+            </div>
+            <p class="hint">These HTML files in the folder did not match any case number in the Excel.</p>
+            <ul id="extraList"></ul>
+          </section>
+        </div>
+
+        <!-- Case Numbers tab -->
+        <div id="casesView" hidden>
+          <section class="results-section">
+            <div class="panel-head">
+              <h2>Case Numbers <span class="count" id="caseCount"></span></h2>
+              <button id="copyCasesBtn" class="btn-secondary">Copy All</button>
+            </div>
+            <pre id="caseBox" class="case-box"></pre>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Preview modal -->
+  <div class="modal" id="previewModal" hidden>
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="previewTitle"></h3>
+        <div class="modal-tabs" id="previewTabs"></div>
+        <button class="icon-btn" id="closePreview" title="Close (Esc)">✕</button>
+      </div>
+      <iframe id="previewFrame" sandbox=""></iframe>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
