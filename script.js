@@ -229,6 +229,9 @@ function stripTagsAndDecode(html) {
 }
 
 function extractHtmlFields(text) {
+  const titleM = text.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const title = titleM ? stripTagsAndDecode(titleM[1]) : '';
+
   const dtMap = {};
   const dtRe = /<dt\b[^>]*>([\s\S]*?)<\/dt>\s*<dd\b[^>]*>([\s\S]*?)<\/dd>/gi;
   let m;
@@ -247,7 +250,7 @@ function extractHtmlFields(text) {
     }
   }
 
-  return { dtMap, activeTab };
+  return { title, dtMap, activeTab };
 }
 
 function getDdValueByLabel(doc, label) {
@@ -492,6 +495,7 @@ function parseHtmlFieldsWithFallback(text) {
   const fields = extractHtmlFields(text);
   if (!fields.dtMap['case number'] || fields.activeTab === null) {
     const doc = parseDoc(text);
+    if (!fields.title) fields.title = (doc.querySelector('title')?.textContent || '').trim();
     if (!fields.dtMap['case number']) {
       const cn = getDdValueByLabel(doc, 'Case Number');
       if (cn !== null) fields.dtMap['case number'] = cn;
@@ -513,6 +517,25 @@ function parseHtmlFieldsWithFallback(text) {
   return fields;
 }
 
+const MIN_FILE_SIZE_KB = { S: 3700, C: 6000, NF: 2100 };
+
+/** Flag files smaller than the minimum expected KB threshold for their suffix. */
+function checkFileSize(file, suffix, errors) {
+  const minKb = MIN_FILE_SIZE_KB[suffix];
+  if (!minKb || !file) return;
+  if (file.size < minKb * 1024) {
+    const actualKb = Math.floor(file.size / 1024);
+    errors.push(`File size too small in ${suffix} file (${actualKb} KB; expected >= ${minKb} KB)`);
+  }
+}
+
+/** Flag files whose <title> contains the word "Save". */
+function checkTitleSaveWord(title, suffix, errors) {
+  if (/\bsave\b/i.test(title)) {
+    errors.push(`Page title in ${suffix} file contains "Save" (${title})`);
+  }
+}
+
 async function processCase(caseNumber, matched, expectedCourt = '') {
   if (matched.S && matched.C) {
     const [sText, cText] = await Promise.all([readFileAsText(matched.S), readFileAsText(matched.C)]);
@@ -524,6 +547,10 @@ async function processCase(caseNumber, matched, expectedCourt = '') {
     const tabS = sFields.activeTab, tabC = cFields.activeTab;
 
     const errors = [];
+    checkFileSize(matched.S, 'S', errors);
+    checkFileSize(matched.C, 'C', errors);
+    checkTitleSaveWord(sFields.title, 'S', errors);
+    checkTitleSaveWord(cFields.title, 'C', errors);
     if (caseInS !== caseNumber) errors.push(`Case number mismatch in S file${caseInS ? ` (found ${caseInS})` : ''}`);
     if (caseInC !== caseNumber) errors.push(`Case number mismatch in C file${caseInC ? ` (found ${caseInC})` : ''}`);
     if (expectedCourt) {
@@ -552,6 +579,8 @@ async function processCase(caseNumber, matched, expectedCourt = '') {
     const courtInNF = nfFields.dtMap['court(s)'] ?? null;
     matched.NF._caseInFile = caseInNF;
     const errors = [];
+    checkFileSize(matched.NF, 'NF', errors);
+    checkTitleSaveWord(nfFields.title, 'NF', errors);
     if (caseInNF !== caseNumber) errors.push(`Case number mismatch in NF file${caseInNF ? ` (found ${caseInNF})` : ''}`);
     if (!courtInNF) {
       errors.push('Court(s) missing in NF file (court filter not selected)');
