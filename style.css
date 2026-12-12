@@ -1035,6 +1035,19 @@ button.kpi-card:hover {
   box-shadow: 0 2px 8px rgba(185, 28, 28, 0.25);
 }
 
+.table-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.copy-filtered-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+}
+
 .search-wrap {
   position: relative;
   display: flex;

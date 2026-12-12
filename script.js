@@ -657,6 +657,7 @@ function renderTable() {
   }).join('');
   $('emptyMsg').hidden = list.length > 0;
   $('resultPanel').hidden = !state.results.length;
+  $('copyFilteredCasesBtn').disabled = list.length === 0;
   $('tableFoot').textContent = `Showing ${list.length} of ${state.results.length} case(s)`;
 
   document.querySelectorAll('th[data-sort]').forEach(th => {
@@ -814,6 +815,17 @@ async function copyErrors() {
   }
 }
 
+async function copyFilteredCaseNumbers() {
+  const cases = visibleRows().map(r => r.caseNumber).filter(Boolean);
+  if (!cases.length) { toast('No case numbers to copy'); return; }
+  try {
+    await navigator.clipboard.writeText(cases.join('\n'));
+    toast(`${cases.length} case number(s) copied`);
+  } catch {
+    toast('Clipboard not available in this browser');
+  }
+}
+
 // ================= Reset =================
 function resetAll() {
   Object.assign(state, { excelFile: null, htmlFiles: [], wb: null, sheetName: null, rows: null, results: [], extra: [], filter: 'all', search: '', sort: { key: null, dir: 1 } });
@@ -845,6 +857,7 @@ runBtn.addEventListener('click', runQC);
 downloadBtn.addEventListener('click', downloadResultExcel);
 errorsCsvBtn.addEventListener('click', exportErrorsCsv);
 copyErrorsBtn.addEventListener('click', copyErrors);
+$('copyFilteredCasesBtn').addEventListener('click', copyFilteredCaseNumbers);
 $('resetBtn').addEventListener('click', resetAll);
 $('nextBtn').addEventListener('click', () => { setStep(2); runQC(); });
 $('backBtn').addEventListener('click', () => setStep(1));
